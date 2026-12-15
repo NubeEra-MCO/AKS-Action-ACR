@@ -1,0 +1,44 @@
+# Cloud-DevOps Commands Reference
+# This file contains essential kubectl commands for managing the MySQL database and Python WebApp
+
+## MySQL Database Commands
+kubectl port-forward svc/mysql-service 3306:3306          # Port forward MySQL to localhost:3306
+kubectl get pods -l app=mysql                             # Check MySQL pod status
+kubectl logs -l app=mysql                                 # View MySQL logs
+kubectl exec -it $(kubectl get pods -l app=mysql -o jsonpath='{.items[0].metadata.name}') -- mysql -u employee_user -p employeepassword employees_db -e "SELECT 1;"  # Test MySQL connection
+
+## WebApp Commands
+kubectl port-forward svc/web-service 1515:80              # Port forward WebApp to localhost:1515
+kubectl get pods -l app=webapp                            # Check WebApp pod status
+kubectl logs -l app=webapp                                # View WebApp logs
+kubectl scale deployment/webapp-deployment --replicas=3   # Scale WebApp to 3 replicas
+
+## API Testing Commands
+curl http://localhost:1515/api/employees                  # Get all employees
+curl -X POST http://localhost:1515/api/employees -H "Content-Type: application/json" -d '{"first_name":"Test","last_name":"User","email":"test@example.com","department":"Engineering"}'  # Create employee
+curl http://localhost:1515/api/employees/1                # Get employee by ID
+curl -X PUT http://localhost:1515/api/employees/1 -H "Content-Type: application/json" -d '{"salary":80000}'  # Update employee
+curl -X DELETE http://localhost:1515/api/employees/1      # Delete employee
+curl http://localhost:1515/health                         # Health check
+
+## Deployment Commands
+kubectl apply -f Database/mysql-deployment.yaml           # Deploy MySQL
+kubectl apply -f Database/mysql-service.yaml              # Deploy MySQL Service
+kubectl apply -f WebApp/web-deployment.yaml               # Deploy WebApp
+kubectl apply -f WebApp/web-service.yaml                  # Deploy WebApp Service
+kubectl delete -f Database/mysql-deployment.yaml          # Delete MySQL deployment
+kubectl delete -f Database/mysql-service.yaml             # Delete MySQL service
+kubectl delete -f WebApp/web-deployment.yaml              # Delete WebApp deployment
+kubectl delete -f WebApp/web-service.yaml                 # Delete WebApp service
+
+## Complete Workflow
+# 1. Deploy MySQL
+kubectl apply -f Database/
+# 2. Port forward MySQL
+kubectl port-forward svc/mysql-service 3306:3306
+# 3. Connect DBeaver: localhost:3306, employee_user/employeepassword, employees_db
+# 4. Deploy WebApp
+kubectl apply -f WebApp/
+# 5. Port forward WebApp
+kubectl port-forward svc/web-service 1515:80
+# 6. Test API at http://localhost:1515/

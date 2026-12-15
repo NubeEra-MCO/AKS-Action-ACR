@@ -1,0 +1,65 @@
+# Connectivity Commands for MySQL and WebApp
+
+## 1. Port Forward MySQL for DBeaver Access
+# Forward port 3306 from the MySQL pod to localhost:3306
+kubectl port-forward svc/mysql-service 3306:3306
+
+# After running the above, connect DBeaver with:
+# Host: localhost
+# Port: 3306
+# Database: employees_db
+# Username: employee_user
+# Password: employeepassword
+# Driver: MySQL
+
+## 2. Port Forward WebApp for Browser Access
+# Forward port 80 from the webapp service to localhost:1515
+kubectl port-forward svc/web-service 1515:80
+
+# After running, access the API docs at:
+# http://localhost:1515/
+
+## 3. Access WebApp API Endpoints
+# Get all employees
+curl http://localhost:1515/api/employees
+
+# Create a new employee
+curl -X POST http://localhost:1515/api/employees \
+  -H "Content-Type: application/json" \
+  -d '{"first_name": "Test", "last_name": "User", "email": "test.user@example.com", "department": "Engineering"}'
+
+# Get a specific employee (replace ID)
+curl http://localhost:1515/api/employees/1
+
+# Update employee (replace ID)
+curl -X PUT http://localhost:1515/api/employees/1 \
+  -H "Content-Type: application/json" \
+  -d '{"salary": 80000}'
+
+# Delete employee (replace ID)
+curl -X DELETE http://localhost:1515/api/employees/1
+
+## 4. Check MySQL Pod Status
+kubectl get pods -l app=mysql
+
+## 5. Check WebApp Pod Status
+kubectl get pods -l app=webapp
+
+## 6. View MySQL Logs
+kubectl logs -l app=mysql
+
+## 7. View WebApp Logs
+kubectl logs -l app=webapp
+
+## 8. Test Connectivity Between Pods
+# From webapp pod, test MySQL connection
+kubectl exec -it $(kubectl get pods -l app=webapp -o jsonpath='{.items[0].metadata.name}') -- mysql -u employee_p -pemployeepassword -h mysql-service employees_db -e "SELECT 1;"
+
+## 9. Scale WebApp Replicas
+kubectl scale deployment/webapp-deployment --replicas=3
+
+## 10. Delete Resources
+kubectl delete -f mysql-deployment.yaml
+kubectl delete -f mysql-service.yaml
+kubectl delete -f web-deployment.yaml
+kubectl delete -f web-service.yaml

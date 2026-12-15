@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp-deployment
+  labels:
+    app: webapp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: webapp
+  template:
+    metadata:
+      labels:
+        app: webapp
+    spec:
+      containers:
+        - name: webapp
+          image: python:3.11-slim
+          command: ["sh", "-c", "pip install -r /app/requirements.txt 2>&1 | tail -5; cd /app && python app.py"]
+          args: []
+          env:
+            - name: DB_HOST
+              value: "mysql-service"
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_USER
+              value: "employee_user"
+            - name: DB_PASSWORD
+              value: "employeepassword"
+            - name: DB_NAME
+              value: "employees_db"
+            - name: FLASK_ENV
+              value: "development"
+          ports:
+            - containerPort: 5000
+          volumeMounts:
+            - name: app-code
+              mountPath: /app
+      volumes:
+        - name: app-code
+          configMap:
+            name: app-code

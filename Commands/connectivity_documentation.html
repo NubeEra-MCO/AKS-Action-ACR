@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud-DevOps Connectivity Documentation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 {
+            color: #333;
+        }
+        code {
+            background: #e8e8e8;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "Courier New", monospace;
+        }
+        pre {
+            background: #e8e8e8;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        .tab {
+            overflow: hidden;
+            border: 1px solid #ccc;
+            border-radius: 4px 4px 0 0;
+        }
+        .tab button {
+            background: none;
+            float: left;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 16px;
+        }
+        .tab button:hover {
+            background: #e2e2e2;
+        }
+        .tab button.active {
+            background: white;
+            border-bottom: 1px solid white;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-top: none;
+        }
+        .endpoint {
+            background: #f8f8f8;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .method-get { border-left-color: #28a745; }
+        .method-post { border-left-color: #ffc107; }
+        .method-put { border-left-color: #17a2b8; }
+        .method-delete { border-left-color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cloud-DevOps Connectivity Documentation</h1>
+
+        <p>This document describes how to connect to and interact with the MySQL database and Python Web Application deployed on AKS.</p>
+
+        <div class="tab">
+            <button onclick="openTab(event, 'mysql')">MySQL Database</button>
+            <button onclick="openTab(event, 'webapp')">Python WebApp</button>
+            <button onclick="openTab(event, 'deployment')">Deployment Commands</button>
+        </div>
+
+        <div id="mysql" class="tab-content">
+            <h2>MySQL Database Connection</h2>
+
+            <h3>Port Forwarding for DBeaver</h3>
+            <pre>
+kubectl port-forward svc/mysql-service 3306:3306
+</pre>
+
+            <p>After port-forwarding, configure DBeaver with:</p>
+            <ul>
+                <li><strong>Host:</strong> localhost</li>
+                <li><strong>Port:</strong> 3306</li>
+                <li><strong>Database:</strong> employees_db</li>
+                <li><strong>Username:</strong> employee_user</li>
+                <li><strong>Password:</strong> employeepassword</li>
+                <li><strong>Driver:</strong> MySQL</li>
+            </ul>
+
+            <h3>Database Schema</h3>
+            <pre>
+-- Table: employees
+CREATE TABLE employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    phone VARCHAR(20),
+    department VARCHAR(50),
+    position VARCHAR(50),
+    salary DECIMAL(10, 2),
+    hire_date DATE DEFAULT CURRENT_DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+</pre>
+
+            <h3>Sample Queries</h3>
+            <pre>
+-- Get all employees
+SELECT * FROM employees;
+
+-- Get employees by department
+SELECT * FROM employees WHERE department = 'Engineering';
+
+-- Insert a new employee
+INSERT INTO employees (first_name, last_name, email, department, position, salary)
+VALUES ('John', 'Doe', 'john@example.com', 'Engineering', 'Developer', 75000);
+
+-- Update employee salary
+UPDATE employees SET salary = 80000 WHERE email = 'john@example.com';
+
+-- Delete employee
+DELETE FROM employees WHERE id = 1;
+</pre>
+        </div>
+
+        <div id="webapp" class="tab-content" style="display: none;">
+            <h2>Python WebApp API</h2>
+
+            <p>The Flask-based WebApp provides CRUD operations for employee management.</p>
+
+            <h3>API Endpoints</h3>
+
+            <div class="endpoint method-get">
+                <h4>GET /api/employees</h4>
+                <p>Get all employees</p>
+                <pre>curl http://localhost:1515/api/employees</pre>
+            </div>
+
+            <div class="endpoint method-post">
+                <h4>POST /api/employees</h4>
+                <p>Create a new employee</p>
+                <pre>curl -X POST http://localhost:1515/api/employees \
+  -H "Content-Type: application/json" \
+  -d '{"first_name": "Test", "last_name": "User", "email": "test@example.com", "department": "Engineering"}'</pre>
+            </div>
+
+            <div class="endpoint method-get">
+                <h4>GET /api/employees/{id}</h4>
+                <p>Get a specific employee by ID</p>
+                <pre>curl http://localhost:1515/api/employees/1</pre>
+            </div>
+
+            <div class="endpoint method-put">
+                <h4>PUT /api/employees/{id}</h4>
+                <p>Update an employee</p>
+                <pre>curl -X PUT http://localhost:1515/api/employees/1 \
+  -H "Content-Type: application/json" \
+  -d '{"salary": 80000}'</pre>
+            </div>
+
+            <div class="endpoint method-delete">
+                <h4>DELETE /api/employees/{id}</h4>
+                <p>Delete an employee</p>
+                <pre>curl -X DELETE http://localhost:1515/api/employees/1</pre>
+            </div>
+
+            <div class="endpoint">
+                <h4>GET /health</h4>
+                <p>Health check endpoint</p>
+                <pre>curl http://localhost:1515/health</pre>
+            </div>
+
+            <h3>Configuration</h3>
+            <pre>db_config.yaml:
+mysql:
+  host: localhost
+  port: 3306
+  user: employee_user
+  password: employeepassword
+  database: employees_db
+  </pre>
+        </div>
+
+        <div id="deployment" class="tab-content" style="display: none;">
+            <h2>Kubernetes Deployment Commands</h2>
+
+            <h3>MySQL Deployment</h3>
+            <pre>kubectl apply -f Database/mysql-deployment.yaml
+kubectl apply -f Database/mysql-service.yaml
+kubectl port-forward svc/mysql-service 3306:3306</pre>
+
+            <h3>Web Application Deployment</h3>
+            <pre>kubectl apply -f WebApp/web-deployment.yaml
+kubectl apply -f WebApp/web-service.yaml
+kubectl port-forward svc/web-service 1515:80</pre>
+
+            <h3>Check Status</h3>
+            <pre>kubectl get pods -l app=mysql
+kubectl get pods -l app=webapp</pre>
+
+            <h3>Scaling</h3>
+            <pre>kubectl scale deployment/webapp-deployment --replicas=3</pre>
+
+            <h3>Delete All Resources</h3>
+            <pre>kubectl delete -f Database/mysql-deployment.yaml
+kubectl delete -f Database/mysql-service.yaml
+kubectl delete -f WebApp/web-deployment.yaml
+kubectl delete -f WebApp/web-service.yaml</pre>
+        </div>
+    </div>
+
+    <script>
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.getElementsByClassName("tab button");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+
+        // Initialize: show MySQL tab by default
+        document.addEventListener("DOMContentLoaded", function() {
+            openTab({currentTarget: {className: "tab button active"}}, "mysql");
+        });
+    </script>
+</body>
+</html>
