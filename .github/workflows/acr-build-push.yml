@@ -1,0 +1,46 @@
+name: ACR Build and Push
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Azure Container Registry
+        uses: azure/docker-login@v1
+        with:
+          login-server: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push container image to ACR
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.ACR_LOGIN_SERVER }}/webapp:latest
+            ${{ secrets.ACR_LOGIN_SERVER }}/webapp:${{ github.sha }}
+
+      - name: Deploy to AKS
+        if: github.ref == 'refs/heads/master'
+        uses: azure/aks-deploy@v4
+        with:
+          resource-group: mujahed-rg
+          name: mujahed-aks
+          cluster-name: mujahed-aks
+          kubeconfig: ${{ secrets.AKS_KUBECONFIG }}
